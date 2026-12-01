@@ -1,4 +1,4 @@
-// VERSION_CHECK: AI-Error-Message-Fix build - December 1 2026 v142
+// VERSION_CHECK: Model-Update-to-Sonnet-5-5 build - December 1 2026 v143
 import React, { useState, useEffect, useRef } from "react";
 
 const C={
@@ -18,7 +18,7 @@ const FB="'Tenor Sans','Optima','Gill Sans','Century Gothic',sans-serif";
 const FM="'Courier Prime','Courier New',monospace";
 // Visible app version — shown in Settings so Sarah (and Claude) can always confirm what's actually running on
 // her phone versus what's been uploaded. Keep this in step with the VERSION_CHECK comment on line 1.
-const APP_VERSION="v142 · AI-Error-Fix · 01 Dec 2026";
+const APP_VERSION="v143 · Model-Update · 01 Dec 2026";
 // Holds the LAST real error the AI service returned, so error screens can show the true reason
 // (e.g. "invalid API key", "model not found", "credit too low") instead of a vague "returned nothing".
 let _lastAIError="";
@@ -1416,7 +1416,7 @@ function AppInner(){
       return "";
     }
     try{
-      const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:2000,...body})});
+      const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,...body})});
       const d=await r.json();
       if(!r.ok){
         const why=d&&d.error?(typeof d.error==="string"?d.error:JSON.stringify(d.error)):("the service returned status "+r.status);
@@ -2302,7 +2302,7 @@ Other rules:
       const r=await fetch("/api/ai",{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
-          model:"claude-sonnet-4-5",
+          model:"claude-sonnet-5-5",
           max_tokens:16000,
           system:`You are a life assistant. Extract info from text as compact JSON. Return ONLY raw JSON, no markdown.
 Format: {"events":[{"title":string,"date":"YYYY-MM-DD","time":"HH:MM","priority":"critical|high|medium|low","notes":string}],"financials":[{"label":string,"amount":number,"type":"income|expense","date":string,"notes":string}],"destinations":[{"name":string,"dates":string}],"insights":[{"text":string}],"summary":string,"total_cost":number,"total_saving":number}
@@ -2422,7 +2422,7 @@ ${importContext?"CONTEXT FROM SARAH: "+importContext:""}`;
             headers:{"Content-Type":"application/json"},
             signal:controller.signal,
             body:JSON.stringify({
-              model:"claude-sonnet-4-5",
+              model:"claude-sonnet-5-5",
               max_tokens:8000,
               system:imgPrompt,
               messages:[{role:"user",content:[
@@ -2501,7 +2501,7 @@ ${importContext?"CONTEXT FROM SARAH: "+importContext:""}`;
         .replace(/\s+/g," ")
         .slice(0,3000);
       const aiR=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:1500,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1500,
           system:'Extract event details from this webpage text. Return ONLY raw JSON: {"events":[{"title":string,"date":"YYYY-MM-DD","time":"HH:MM","priority":"high","notes":string}],"summary":string,"venue":string,"price":string}',
           messages:[{role:"user",content:"Extract event from this page:\n\n"+text}]
         })
@@ -2539,7 +2539,7 @@ ${importContext?"CONTEXT FROM SARAH: "+importContext:""}`;
       const clashInfo=clashEvs.length?"Clashes: "+clashEvs.map(e=>e.title).join(", "):"No clashes";
       const mapsUrl=homeAddress?"https://www.google.com/maps/dir/"+encodeURIComponent(homeAddress)+"/"+encodeURIComponent(item.venue||item.title):"";
       const aiR=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:600,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:600,
           system:"You are Eleanor, a professional PA. Give a brief practical assessment of this event in 2-3 sentences covering: whether to go, any concerns, and one recommendation. Be warm but direct.",
           messages:[{role:"user",content:"Event: "+item.title+"\nDate: "+item.date+"\nVenue: "+(item.venue||"unknown")+"\nPrice: "+(item.price||"unknown")+"\nWeather: "+(weatherInfo||"unknown")+"\n"+clashInfo+"\nHome: "+(homeAddress||"not set")}]
         })
@@ -2557,7 +2557,7 @@ ${importContext?"CONTEXT FROM SARAH: "+importContext:""}`;
     setEmailBusy(true);setEmailRes(null);
     try{
       const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:2000,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,
           system:`You are Eleanor, a highly skilled Personal Executive Assistant reading an email for Sarah (single mother, Cambridgeshire, Rover dog-sitter, app developer, children Maleeka and Maliki).${importContext?" Context: "+importContext:""}
 
 Extract EVERYTHING useful. Return ONLY raw JSON — no markdown:
@@ -2607,7 +2607,7 @@ EXTRACTION RULES:
         messages=[{role:"user",content:"Please handle this for me:\n\n"+handleText}];
       }
       const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:2000,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,
           system:"You are Eleanor, a highly skilled Personal Executive Assistant. Draft a professional, formal letter or email to handle this situation. Be assertive but polite. Include a subject line. Format as: SUBJECT: [subject]\\n\\n[letter body]. Sign off as the user's PA.",
           messages
         })
@@ -2880,7 +2880,7 @@ EXTRACTION RULES:
       }
 
       const extractR=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:1000,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1000,
           system:`Extract all dates from this text or document. Return ONLY raw JSON: {"dates":[{"date":"YYYY-MM-DD","label":string,"time":"HH:MM or null"}]}. Today is ${fmt(todayNow)}.`,
           messages
         })
@@ -2996,7 +2996,7 @@ EXTRACTION RULES:
         reader.readAsDataURL(pdfFile);
       });
       const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:8000,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:8000,
           system:`You are Eleanor, an expert document analyst. Read this entire PDF thoroughly. Extract every date, appointment, deadline, payment, event, action item and key piece of information. Return ONLY raw JSON, no markdown: {"events":[{"title":string,"date":"YYYY-MM-DD","time":"HH:MM","priority":"critical|high|medium|low","notes":string}],"actions":[{"text":string,"deadline":string}],"key_info":[{"label":string,"value":string}],"summary":string}. Today is ${fmt(today)}. YEAR RULE: if the document states a year (short dates like "5.1.27"=2027, or headings like "2026/2027" meaning Sep-Dec=2026 Jan-Aug=2027) ALWAYS use that exact year, never override it. Only if no year can be inferred use ${today.getFullYear()} or ${today.getFullYear()+1} whichever is future. Extract EVERYTHING you can find.`,
           messages:[{role:"user",content:[
             {type:"document",source:{type:"base64",media_type:"application/pdf",data:b64}},
@@ -3025,7 +3025,7 @@ EXTRACTION RULES:
       });
       const isPDF=docFile.type==="application/pdf";
       const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:3000,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:3000,
           system:'You are Eleanor, a highly intelligent PA. Analyse this document thoroughly. Return ONLY raw JSON: {"events":[{"title":string,"date":"YYYY-MM-DD","time":"HH:MM","priority":"critical|high|medium|low","notes":string}],"actions":[{"text":string,"deadline":string}],"key_info":[{"label":string,"value":string}],"summary":string,"plain_english":string,"important_points":[{"point":string,"type":"warning|info|deadline|money|right"}],"document_type":string}. plain_english: explain the whole document in simple everyday language as if talking to a friend. important_points: bullet the most important things the person needs to know — warnings, rights, deadlines, money amounts, things they must do. document_type: what kind of document this is.',
           messages:[{role:"user",content:[
             {type:isPDF?"document":"image",source:{type:"base64",media_type:docFile.type,data:b64}},
@@ -3447,7 +3447,7 @@ Rules: Keep ALL text values concise. summary=2 sentences max. positives=max 3 sh
       const wx=await fetchEventWeather(e.date);
       const wxInfo=wx?`${wx.icon} ${wx.desc}, ${wx.max}°C, rain ${wx.rain}%`:"unknown";
       const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:500,
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:500,
           system:"You are Eleanor, a highly professional PA preparing your client for an upcoming appointment. Provide a warm, practical pre-appointment briefing covering: 1) What to bring or prepare, 2) What to expect, 3) Useful questions to ask, 4) Travel/timing advice based on weather and transport mode. Keep it concise — 3-4 short practical points. Write in flowing prose, not bullet points.",
           messages:[{role:"user",content:`Appointment: ${e.title}
 Date: ${e.date} at ${e.time}
