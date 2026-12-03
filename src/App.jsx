@@ -1,4 +1,4 @@
-// VERSION_CHECK: Far-Future-Holidays-In-Briefing build - December 2 2026 v144
+// VERSION_CHECK: Holiday-Safety-Net build - December 3 2026 v145
 import React, { useState, useEffect, useRef } from "react";
 
 const C={
@@ -18,7 +18,7 @@ const FB="'Tenor Sans','Optima','Gill Sans','Century Gothic',sans-serif";
 const FM="'Courier Prime','Courier New',monospace";
 // Visible app version — shown in Settings so Sarah (and Claude) can always confirm what's actually running on
 // her phone versus what's been uploaded. Keep this in step with the VERSION_CHECK comment on line 1.
-const APP_VERSION="v144 · Future-Holidays · 02 Dec 2026";
+const APP_VERSION="v145 · Holiday-Safety-Net · 03 Dec 2026";
 // Holds the LAST real error the AI service returned, so error screens can show the true reason
 // (e.g. "invalid API key", "model not found", "credit too low") instead of a vague "returned nothing".
 let _lastAIError="";
@@ -2278,10 +2278,46 @@ Other rules:
         const corrected=robustJSON(factCheck);
         if(corrected&&(corrected.headline||corrected.today_summary)){
           // Merge corrected text fields back, keeping the fields the checker did not handle (opportunities, recommendations, weekly_balance, prepared_actions)
+          const _keepHols=Array.isArray(parsed.holiday_advice)?parsed.holiday_advice:null;
           parsed={...parsed,...corrected};
+          // The fact-check only checks weekdays/dogs/free-days — never let it DROP holidays the main briefing already found.
+          if(_keepHols&&(!Array.isArray(parsed.holiday_advice)||parsed.holiday_advice.length<_keepHols.length))parsed.holiday_advice=_keepHols;
         }
       }
     }catch(e){/* if the check fails, show the original briefing — better than nothing */}
+
+    // ── DETERMINISTIC HOLIDAY SAFETY-NET ─────────────────────────────────────
+    // The AI occasionally leaves a booked holiday out of Holiday Intelligence — especially
+    // ones many months away. Sarah needs to rely on EVERY booked stay showing, so here we
+    // read her overnight stays straight from her saved events and guarantee each one appears,
+    // no matter what the AI did. Stays the AI already covered are left untouched (no duplicates).
+    try{
+      if(!Array.isArray(parsed.holiday_advice))parsed.holiday_advice=[];
+      const _ddmm=ds=>{const p=(ds||"").split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:ds;};
+      const _stop=new Set(["holiday","holidays","resort","resorts","caravan","stay","check","park","parks","night","nights","booking","trip","visit"]);
+      const _sig=t=>(t||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>3&&!_stop.has(w));
+      const _isOut=t=>/check.?out|pick.?up|departure|\bdeparts?\b|\bends?\b/i.test(t||"");
+      const _stays=[];
+      allEvs.filter(e=>e.date>=fmt(today)).forEach(e=>{
+        const t=e.title||"",n=e.notes||"";
+        const holidayWord=/(holiday|haven|parkdean|butlins|resort|caravan|lodge|cottage|hotel|highfield|seashore|getaway)/i.test(t);
+        const isIn=/check.?in/i.test(t);
+        const nightsM=n.match(/(\d+)\s*night/i);
+        if(!((isIn||(holidayWord&&nightsM))&&!_isOut(t)))return;
+        const name=(t.replace(/\s*[-–—]?\s*(check.?in|check.?out|arrival|departure).*/i,"").replace(/\s{2,}/g," ").trim())||t;
+        const words=_sig(name);
+        if(_stays.some(s=>s.start===e.date&&s.words.some(w=>words.includes(w))))return;
+        let end="",nights=nightsM?parseInt(nightsM[1],10):0;
+        if(nights>0){end=fmt(new Date(new Date(e.date+"T12:00:00").getTime()+nights*86400000));}
+        else{const co=allEvs.find(x=>x!==e&&x.date>e.date&&_isOut(x.title)&&_sig(x.title).some(w=>words.includes(w)));if(co){end=co.date;nights=Math.round((new Date(co.date+"T12:00:00")-new Date(e.date+"T12:00:00"))/86400000);}}
+        _stays.push({name,start:e.date,end,nights,words});
+      });
+      _stays.forEach(s=>{
+        const already=parsed.holiday_advice.some(h=>{const hay=(((h&&h.holiday)||"")+" "+((h&&h.date_range)||"")).toLowerCase();return s.words.some(w=>hay.includes(w))||hay.includes(_ddmm(s.start))||hay.includes(s.start);});
+        if(already)return;
+        parsed.holiday_advice.push({holiday:s.name,date_range:s.end?`${_ddmm(s.start)} – ${_ddmm(s.end)}${s.nights?` (${s.nights} night${s.nights>1?"s":""})`:""}`:_ddmm(s.start),days_until:daysUntil(s.start),advice:`Your booked stay${s.nights?` — ${s.nights} night${s.nights>1?"s":""}`:""}. Added from your calendar so it's never missed — ask me for packing tips nearer the time.`});
+      });
+    }catch(e){}
     setBriefPhase("");
 
     setBriefing(parsed);
